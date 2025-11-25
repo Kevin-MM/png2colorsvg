@@ -1,58 +1,78 @@
+import os.path
+from time import sleep
 import cv2
-import numpy as np
-import potrace
+import argparse
+from src.quantize import quantize
+from src.svg import build_svg_data
+import shutil
 
-SCALE_FACTOR = 1
-OUTPUT_COLORS = 6
-
-# Load and resize
-image = cv2.imread("logo.png")
-image = cv2.resize(image, None, fx=SCALE_FACTOR, fy=SCALE_FACTOR, interpolation=cv2.INTER_AREA)
+SLEEP_TIME = 1
 
 
+def write_to_file(image, output_colors, output_file, transparent_background=False):
+    _, labels, centers = quantize(image, output_colors)
+    data = build_svg_data(image, labels, centers, transparent_background)
 
-# Save to file
-cv2.imwrite("quantized.png", quantized)
+    with open(output_file, 'w') as f:
+        f.write(data)
 
-# Start SVG file with viewBox
-height, width = image.shape[:2]
 
-svg_header = (
-    f'<svg xmlns="http://www.w3.org/2000/svg" '
-    f'viewBox="0 0 {width} {height}" '
-    f'width="{width}" height="{height}">\n'
-)
+def main():
+    parser = argparse.ArgumentParser(description="Convert PNG to color SVG.")
 
-svg_paths = []
 
-# Loop over each color cluster
-for idx, color in enumerate(centers):
-    if idx == 0:
-        continue
+    parser.add_argument(
+        "--max-output-colors",
+        type=int,
+        default=5,
+        help=(
+            "Used to specify the maximum number of quantization steps to be used. "
+            "For example if 4 is given, the program will output 3 svgs. output-2.svg will be 2 "
+            "colors, output-3.svg will be 3 colors, and output-4.svg will be 4 colors. The default value is 5. "
+            "Possible values are between 2 and 20 inclusive."
+        ),
+    )
+    args = parser.parse_args()
 
-    mask = (labels == idx).reshape(image.shape[:2]).astype(np.bool_)
-    mask = ~mask
+    try:
+        # Running in watch mode
+        print("Entering watch mode.")
 
-    bmp = potrace.Bitmap(mask)
-    path = bmp.trace(40)
+        if args.max_output_colors < 2 or args.max_output_colors > 20:
+            raise Exception(parser._option_string_actions["--max-output-colors"].help)
 
-    # Convert traced path to SVG path string
-    for curve in path:
-        d = f"M {curve.start_point.x:.2f} {curve.start_point.y:.2f} "
+        while True:
+            for file in os.listdir(os.path.join("io", "input")):
+                print(f"Started processing: {file}")
+                file_path = os.path.join("io", "input", file)
+                image = cv2.imread(file_path)
 
-        for segment in curve.segments:
-            if segment.is_corner:
-                d += f"L {segment.c.x:.2f} {segment.c.y:.2f} "
-            else:
-                d += f"C {segment.c1.x:.2f} {segment.c1.y:.2f}, {segment.c2.x:.2f} {segment.c2.y:.2f}, {segment.end_point.x:.2f} {segment.end_point.y:.2f} "
+                if image is None:
+                    shutil.move(file_path, os.path.join("io", "output", "rejected", file))
+                    print(f"File rejected: {file}")
+                    continue
 
-        d += "Z"
+                dir_path = os.path.join("io", "output", "processed", os.path.splitext(file)[0])
+                os.makedirs(dir_path, exist_ok=True)
 
-        svg_paths.append(f'<path d="{d}" fill="rgb({color[2]},{color[1]},{color[0]})"/>\n')
+                i = 2
+                while i <= args.max_output_colors:
+                    file_name, _ = os.path.splitext(file)
+                    output_file = os.path.join(dir_path, f"{file_name}-{i}.svg")
+                    write_to_file(image, i, output_file, transparent_background=True)
+                    i += 1
 
-# Write final SVG
-with open(f"output.svg", "w") as f:
-    f.write(svg_header)
-    for p in svg_paths:
-        f.write(p)
-    f.write("</svg>")
+                shutil.move(file_path, os.path.join(dir_path, file))
+                print(f"Finished processing: {file}")
+
+            sleep(SLEEP_TIME)
+
+
+    except KeyboardInterrupt:
+        print("Exiting program.")
+    except Exception as e:
+        print(e)
+
+
+if __name__ == "__main__":
+    main()
