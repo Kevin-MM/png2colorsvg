@@ -5,16 +5,44 @@ import argparse
 from src.quantize import quantize
 from src.svg import build_svg_data
 import shutil
+from io import StringIO
+from scour import scour
 
 SLEEP_TIME = 1
+
+
+def optimize_svg(svg_string):
+    """Optimize/minify SVG string using scour."""
+    options = scour.generateDefaultOptions()
+    options.enable_viewboxing = True
+    options.strip_comments = True
+    options.strip_ids = False
+    options.remove_metadata = True
+    options.indent_type = None  # No indentation for smaller file
+    options.newlines = False    # Remove newlines
+    options.shorten_ids = False
+    options.simple_colors = True
+    options.style_to_xml = True
+    
+    # Use scourString for direct string processing
+    try:
+        optimized = scour.scourString(svg_string, options)
+        return optimized
+    except Exception as e:
+        print(f"Warning: SVG optimization failed: {e}")
+        # Return original if optimization fails
+        return svg_string
 
 
 def write_to_file(image, output_colors, output_file, transparent_background=False):
     _, labels, centers = quantize(image, output_colors)
     data = build_svg_data(image, labels, centers, transparent_background)
+    
+    # Optimize SVG before writing
+    optimized_data = optimize_svg(data)
 
     with open(output_file, 'w') as f:
-        f.write(data)
+        f.write(optimized_data)
 
 
 def main():
