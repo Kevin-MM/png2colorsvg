@@ -11,7 +11,7 @@ def quantize(
     z = np.float32(z)
 
     criteria = (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 50, 1.0)
-    _, labels, centers = cv2.kmeans(z, qty_output_colors, None, criteria, 10, cv2.KMEANS_PP_CENTERS)
+    _, labels, centers = cv2.kmeans(z, qty_output_colors, None, criteria, 100, cv2.KMEANS_PP_CENTERS)
 
     centers = np.uint8(centers)
     labels = labels.flatten()

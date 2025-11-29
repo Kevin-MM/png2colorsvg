@@ -1,8 +1,10 @@
 import numpy as np
 import potrace
+import re
+from collections import Counter
 
 
-def build_svg_data(image: np.ndarray, labels: np.ndarray, centers: np.ndarray, transparent_background: bool = False) -> str:
+def build_svg_data(image: np.ndarray, labels: np.ndarray, centers: np.ndarray) -> str:
     height, width = image.shape[:2]
 
     svg_header = (
@@ -13,17 +15,8 @@ def build_svg_data(image: np.ndarray, labels: np.ndarray, centers: np.ndarray, t
 
     svg_paths = [svg_header]
 
-    # Determine the background color index if transparency is requested
-    background_idx = -1
-    if transparent_background:
-        # The most frequent label is assumed to be the background
-        background_idx = np.bincount(labels).argmax()
-
     # Loop over each color cluster
     for idx, color in enumerate(centers):
-        if idx == background_idx:
-            continue
-
         mask = (labels == idx).reshape(image.shape[:2]).astype(np.bool_)
         mask = ~mask
 
@@ -47,3 +40,56 @@ def build_svg_data(image: np.ndarray, labels: np.ndarray, centers: np.ndarray, t
     svg_paths.append("</svg>")
 
     return ''.join(svg_paths)
+
+
+def remove_background(svg_content: str, image: np.ndarray) -> str:
+    """
+    Identifies the background color from the image boundary and removes
+    corresponding paths from the SVG content.
+    """
+    # 1. Identify background color from image boundary
+    h, w = image.shape[:2]
+    boundary_colors = []
+
+    # Top and bottom edges
+    for x in range(w):
+        boundary_colors.append(tuple(image[0, x]))  # Top edge
+        boundary_colors.append(tuple(image[h - 1, x]))  # Bottom edge
+
+    # Left and right edges (excluding corners)
+    for y in range(1, h - 1):
+        boundary_colors.append(tuple(image[y, 0]))  # Left edge
+        boundary_colors.append(tuple(image[y, w - 1]))  # Right edge
+
+    if not boundary_colors:
+        return svg_content
+
+    # Most frequent color on the boundary (BGR)
+    bg_bgr = Counter(boundary_colors).most_common(1)[0][0]
+    bg_rgb = (bg_bgr[2], bg_bgr[1], bg_bgr[0])
+
+    # 2. Parse SVG to find used colors
+    # Find all fill="rgb(r,g,b)"
+    matches = re.findall(r'fill="rgb\((\d+),(\d+),(\d+)\)"', svg_content)
+    unique_colors = set()
+    for r, g, b in matches:
+        unique_colors.add((int(r), int(g), int(b)))
+
+    if not unique_colors:
+        return svg_content
+
+    # 3. Find closest color in SVG to the detected background
+    def color_dist(c1, c2):
+        return sum((int(a) - int(b)) ** 2 for a, b in zip(c1, c2))
+
+    closest_color = min(unique_colors, key=lambda c: color_dist(c, bg_rgb))
+
+    # 4. Remove paths with this color
+    r, g, b = closest_color
+    # Regex to match the path element with this fill color
+    # The format in build_svg_data is: <path d="..." fill="rgb(r,g,b)"/>
+    # We use a pattern that matches the tag boundaries.
+    pattern = fr'<path[^>]*fill="rgb\({r},{g},{b}\)"[^>]*/>\s*'
+
+    new_svg = re.sub(pattern, '', svg_content)
+    return new_svg
