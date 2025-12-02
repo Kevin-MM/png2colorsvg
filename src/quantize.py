@@ -23,7 +23,7 @@ def quantize(
 
     criteria = (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 50, 1.0)
     _, labels, centers = cv2.kmeans(
-        z, qty_output_colors, None, criteria, 100, cv2.KMEANS_PP_CENTERS
+        z, qty_output_colors, None, criteria, 50, cv2.KMEANS_PP_CENTERS
     )
 
     centers = np.uint8(centers)
