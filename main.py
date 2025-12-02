@@ -51,6 +51,11 @@ def main() -> None:
     args = parser.parse_args()
 
     try:
+        # Ensure input/output directories exist since we removed .gitkeep
+        os.makedirs(os.path.join("io", "input"), exist_ok=True)
+        os.makedirs(os.path.join("io", "output"), exist_ok=True)
+        os.makedirs(os.path.join("io", "rejected"), exist_ok=True)
+
         print("Entering watch mode.")
 
         while True:
