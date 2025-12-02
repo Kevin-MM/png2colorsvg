@@ -3,7 +3,11 @@
 __pycache__/
 test-files/
 io/input/*
+!io/input/.gitkeep
 io/output/*
+!io/output/.gitkeep
+io/rejected/*
+!io/rejected/.gitkeep
 node_modules/
 .env
 *.pt
