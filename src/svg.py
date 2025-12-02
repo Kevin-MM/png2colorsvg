@@ -2,6 +2,29 @@ import numpy as np
 import potrace
 import re
 from collections import Counter
+from scour import scour
+
+def optimize_svg(svg_string):
+    """Optimize/minify SVG string using scour."""
+    options = scour.generateDefaultOptions()
+    options.enable_viewboxing = True
+    options.strip_comments = True
+    options.strip_ids = False
+    options.remove_metadata = True
+    options.indent_type = None  # No indentation for smaller file
+    options.newlines = False    # Remove newlines
+    options.shorten_ids = False
+    options.simple_colors = True
+    options.style_to_xml = True
+    
+    # Use scourString for direct string processing
+    try:
+        optimized = scour.scourString(svg_string, options)
+        return optimized
+    except Exception as e:
+        print(f"Warning: SVG optimization failed: {e}")
+        # Return original if optimization fails
+        return svg_string
 
 
 def build_svg_data(image: np.ndarray, labels: np.ndarray, centers: np.ndarray) -> str:
