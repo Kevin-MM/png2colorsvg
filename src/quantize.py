@@ -6,7 +6,18 @@ import cv2
 def quantize(
         image: np.ndarray, qty_output_colors: int
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
-    # Prepare data for k-means
+    """Reduce the number of colors in an image using k-means clustering.
+    
+    Args:
+        image: Input image as a NumPy array in BGR format.
+        qty_output_colors: Number of colors to reduce the image to.
+    
+    Returns:
+        A tuple containing:
+            - quantized: The reconstructed image with reduced colors.
+            - labels: Flattened array of cluster labels for each pixel.
+            - centers: Array of color centers (representative colors) in BGR format.
+    """
     z = image.reshape((-1, 3))
     z = np.float32(z)
 
@@ -16,7 +27,6 @@ def quantize(
     centers = np.uint8(centers)
     labels = labels.flatten()
 
-    # Reconstruct the quantized image
     quantized = centers[labels].reshape(image.shape)
 
     return quantized, labels, centers

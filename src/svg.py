@@ -4,30 +4,51 @@ import re
 from collections import Counter
 from scour import scour
 
-def optimize_svg(svg_string):
-    """Optimize/minify SVG string using scour."""
+def optimize_svg(svg_string: str) -> str:
+    """Optimize and minify an SVG string using scour.
+    
+    Applies various optimization techniques including viewbox enabling, comment removal,
+    metadata removal, color simplification, and whitespace elimination to reduce file size.
+    
+    Args:
+        svg_string: The SVG content as a string.
+    
+    Returns:
+        Optimized SVG string. Returns the original string if optimization fails.
+    """
     options = scour.generateDefaultOptions()
     options.enable_viewboxing = True
     options.strip_comments = True
     options.strip_ids = False
     options.remove_metadata = True
-    options.indent_type = None  # No indentation for smaller file
-    options.newlines = False    # Remove newlines
+    options.indent_type = None
+    options.newlines = False
     options.shorten_ids = False
     options.simple_colors = True
     options.style_to_xml = True
     
-    # Use scourString for direct string processing
     try:
         optimized = scour.scourString(svg_string, options)
         return optimized
     except Exception as e:
         print(f"Warning: SVG optimization failed: {e}")
-        # Return original if optimization fails
         return svg_string
 
 
 def build_svg_data(image: np.ndarray, labels: np.ndarray, centers: np.ndarray) -> str:
+    """Convert quantized image data to SVG format using potrace vectorization.
+    
+    Creates an SVG representation by tracing each color cluster using the potrace
+    algorithm. Each cluster becomes a set of path elements with the corresponding fill color.
+    
+    Args:
+        image: Original image as a NumPy array (used for dimensions).
+        labels: Flattened array of cluster labels for each pixel.
+        centers: Array of color centers in BGR format.
+    
+    Returns:
+        Complete SVG string with all traced paths.
+    """
     height, width = image.shape[:2]
 
     svg_header = (
@@ -38,7 +59,6 @@ def build_svg_data(image: np.ndarray, labels: np.ndarray, centers: np.ndarray) -
 
     svg_paths = [svg_header]
 
-    # Loop over each color cluster
     for idx, color in enumerate(centers):
         mask = (labels == idx).reshape(image.shape[:2]).astype(np.bool_)
         mask = ~mask
@@ -46,7 +66,6 @@ def build_svg_data(image: np.ndarray, labels: np.ndarray, centers: np.ndarray) -
         bmp = potrace.Bitmap(mask)
         path = bmp.trace(40)
 
-        # Convert traced path to SVG path string
         for curve in path:
             d = f"M {curve.start_point.x:.2f} {curve.start_point.y:.2f} "
 
@@ -66,15 +85,21 @@ def build_svg_data(image: np.ndarray, labels: np.ndarray, centers: np.ndarray) -
 
 
 def remove_background(svg_content: str, image: np.ndarray) -> str:
+    """Identify and remove the background color from SVG content.
+    
+    Detects the most common color along the image boundary (assumed to be the background),
+    finds the closest matching color in the SVG, and removes all path elements with that color.
+    
+    Args:
+        svg_content: The SVG content as a string.
+        image: Original image as a NumPy array in BGR format.
+    
+    Returns:
+        Modified SVG string with background paths removed.
     """
-    Identifies the background color from the image boundary and removes
-    corresponding paths from the SVG content.
-    """
-    # 1. Identify background color from image boundary
     h, w = image.shape[:2]
     boundary_colors = []
 
-    # Top and bottom edges
     for x in range(w):
         boundary_colors.append(tuple(image[0, x]))  # Top edge
         boundary_colors.append(tuple(image[h - 1, x]))  # Bottom edge
@@ -102,12 +127,11 @@ def remove_background(svg_content: str, image: np.ndarray) -> str:
         return svg_content
 
     # 3. Find closest color in SVG to the detected background
-    def color_dist(c1, c2):
+    def color_dist(c1: tuple, c2: tuple) -> int:
         return sum((int(a) - int(b)) ** 2 for a, b in zip(c1, c2))
 
     closest_color = min(unique_colors, key=lambda c: color_dist(c, bg_rgb))
 
-    # 4. Remove paths with this color
     r, g, b = closest_color
     # Regex to match the path element with this fill color
     # The format in build_svg_data is: <path d="..." fill="rgb(r,g,b)"/>

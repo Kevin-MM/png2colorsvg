@@ -12,26 +12,41 @@ SLEEP_TIME = 1
 
 
 
-def write_to_file(image, output_colors, output_file, transparent_background=False):
+def write_to_file(image: cv2.Mat, output_colors: int, output_file: str, transparent_background: bool = False) -> None:
+    """Generate and write an optimized SVG file from an image.
+    
+    Args:
+        image: NumPy array representing the input image (BGR format).
+        output_colors: Number of colors to quantize the image to.
+        output_file: Path where the SVG file will be written.
+        transparent_background: If True, removes the background color from the SVG.
+    """
     _, labels, centers = quantize(image, output_colors)
     data = build_svg_data(image, labels, centers)
     
     if transparent_background:
         data = remove_background(data, image)
     
-    # Optimize SVG before writing
     optimized_data = optimize_svg(data)
 
     with open(output_file, 'w') as f:
         f.write(optimized_data)
 
 
-def main():
+def main() -> None:
+    """Main entry point for the PNG to SVG converter.
+    
+    Continuously monitors the io/input directory for new image files. For each valid
+    image, generates SVG files with 2-10 colors (with transparent backgrounds) and
+    stores them in a GUID-named directory under io/output. Invalid images are moved
+    to io/rejected. The original input file is preserved in the output directory.
+    
+    Exits on KeyboardInterrupt (Ctrl+C).
+    """
     parser = argparse.ArgumentParser(description="Convert PNG to color SVG.")
     args = parser.parse_args()
 
     try:
-        # Running in watch mode
         print("Entering watch mode.")
 
         while True:
@@ -41,28 +56,22 @@ def main():
                 image = cv2.imread(file_path)
 
                 if image is None:
-                    # Move to rejected if not a valid image
                     rejected_dir = os.path.join("io", "rejected")
                     os.makedirs(rejected_dir, exist_ok=True)
                     shutil.move(file_path, os.path.join(rejected_dir, file))
                     print(f"File rejected: {file}")
                     continue
 
-                # Generate a GUID for the output directory
                 output_guid = str(uuid.uuid4())
                 output_dir = os.path.join("io", "output", output_guid)
                 os.makedirs(output_dir, exist_ok=True)
                 print(f"  Processing into output directory: {output_guid}")
 
-                # Generate SVGs for k=2 to k=10
                 for k in range(2, 11):
                     output_file = os.path.join(output_dir, f"{k}.svg")
-                    
-                    # Generate and write SVG
                     write_to_file(image, k, output_file, transparent_background=True)
                     print(f"    Generated k={k}")
 
-                # Move input file to output directory as original.{ext}
                 _, ext = os.path.splitext(file)
                 original_image_path = os.path.join(output_dir, f"original{ext}")
                 shutil.move(file_path, original_image_path)
