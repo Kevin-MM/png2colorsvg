@@ -39,12 +39,15 @@ python -m venv .venv
 
 ## Usage
 
-The tool continuously monitors the `io/input` directory for new images:
-
 ```bash
 source .venv/bin/activate  # On Windows: .venv\Scripts\activate
 python main.py
 ```
+
+
+> IMPORTANT: The io directory and it's subdirectories are created the first time the program is run.
+
+
 
 1. Place PNG images in the `io/input/` directory
 2. The tool will automatically process each image
