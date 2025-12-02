@@ -85,8 +85,10 @@ def main():
                     write_to_file(image, k, output_file, transparent_background=True)
                     print(f"    Generated k={k}")
 
-                # Delete input file
-                os.remove(file_path)
+                # Move input file to output directory as original.{ext}
+                _, ext = os.path.splitext(file)
+                original_image_path = os.path.join(output_dir, f"original{ext}")
+                shutil.move(file_path, original_image_path)
                 
                 print(f"Finished processing: {file}")
 

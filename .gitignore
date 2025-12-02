@@ -2,11 +2,9 @@
 .venv/
 __pycache__/
 test-files/
-io/output/approved/*
-io/output/approved_originals/*
-io/output/processed/*
-io/output/rejected/*
-io/output/tags.db
+io/input/*
+io/output/*
 node_modules/
 .env
 *.pt
+scratch.txt
