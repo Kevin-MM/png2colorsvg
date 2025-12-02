@@ -4,15 +4,16 @@ import re
 from collections import Counter
 from scour import scour
 
+
 def optimize_svg(svg_string: str) -> str:
     """Optimize and minify an SVG string using scour.
-    
+
     Applies various optimization techniques including viewbox enabling, comment removal,
     metadata removal, color simplification, and whitespace elimination to reduce file size.
-    
+
     Args:
         svg_string: The SVG content as a string.
-    
+
     Returns:
         Optimized SVG string. Returns the original string if optimization fails.
     """
@@ -26,7 +27,7 @@ def optimize_svg(svg_string: str) -> str:
     options.shorten_ids = False
     options.simple_colors = True
     options.style_to_xml = True
-    
+
     try:
         optimized = scour.scourString(svg_string, options)
         return optimized
@@ -37,15 +38,15 @@ def optimize_svg(svg_string: str) -> str:
 
 def build_svg_data(image: np.ndarray, labels: np.ndarray, centers: np.ndarray) -> str:
     """Convert quantized image data to SVG format using potrace vectorization.
-    
+
     Creates an SVG representation by tracing each color cluster using the potrace
     algorithm. Each cluster becomes a set of path elements with the corresponding fill color.
-    
+
     Args:
         image: Original image as a NumPy array (used for dimensions).
         labels: Flattened array of cluster labels for each pixel.
         centers: Array of color centers in BGR format.
-    
+
     Returns:
         Complete SVG string with all traced paths.
     """
@@ -77,23 +78,25 @@ def build_svg_data(image: np.ndarray, labels: np.ndarray, centers: np.ndarray) -
 
             d += "Z"
 
-            svg_paths.append(f'<path d="{d}" fill="rgb({color[2]},{color[1]},{color[0]})"/>\n')
+            svg_paths.append(
+                f'<path d="{d}" fill="rgb({color[2]},{color[1]},{color[0]})"/>\n'
+            )
 
     svg_paths.append("</svg>")
 
-    return ''.join(svg_paths)
+    return "".join(svg_paths)
 
 
 def remove_background(svg_content: str, image: np.ndarray) -> str:
     """Identify and remove the background color from SVG content.
-    
+
     Detects the most common color along the image boundary (assumed to be the background),
     finds the closest matching color in the SVG, and removes all path elements with that color.
-    
+
     Args:
         svg_content: The SVG content as a string.
         image: Original image as a NumPy array in BGR format.
-    
+
     Returns:
         Modified SVG string with background paths removed.
     """
@@ -136,7 +139,7 @@ def remove_background(svg_content: str, image: np.ndarray) -> str:
     # Regex to match the path element with this fill color
     # The format in build_svg_data is: <path d="..." fill="rgb(r,g,b)"/>
     # We use a pattern that matches the tag boundaries.
-    pattern = fr'<path[^>]*fill="rgb\({r},{g},{b}\)"[^>]*/>\s*'
+    pattern = rf'<path[^>]*fill="rgb\({r},{g},{b}\)"[^>]*/>\s*'
 
-    new_svg = re.sub(pattern, '', svg_content)
+    new_svg = re.sub(pattern, "", svg_content)
     return new_svg

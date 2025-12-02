@@ -11,10 +11,14 @@ from io import StringIO
 SLEEP_TIME = 1
 
 
-
-def write_to_file(image: cv2.Mat, output_colors: int, output_file: str, transparent_background: bool = False) -> None:
+def write_to_file(
+    image: cv2.Mat,
+    output_colors: int,
+    output_file: str,
+    transparent_background: bool = False,
+) -> None:
     """Generate and write an optimized SVG file from an image.
-    
+
     Args:
         image: NumPy array representing the input image (BGR format).
         output_colors: Number of colors to quantize the image to.
@@ -23,24 +27,24 @@ def write_to_file(image: cv2.Mat, output_colors: int, output_file: str, transpar
     """
     _, labels, centers = quantize(image, output_colors)
     data = build_svg_data(image, labels, centers)
-    
+
     if transparent_background:
         data = remove_background(data, image)
-    
+
     optimized_data = optimize_svg(data)
 
-    with open(output_file, 'w') as f:
+    with open(output_file, "w") as f:
         f.write(optimized_data)
 
 
 def main() -> None:
     """Main entry point for the PNG to SVG converter.
-    
+
     Continuously monitors the io/input directory for new image files. For each valid
     image, generates SVG files with 2-10 colors (with transparent backgrounds) and
     stores them in a GUID-named directory under io/output. Invalid images are moved
     to io/rejected. The original input file is preserved in the output directory.
-    
+
     Exits on KeyboardInterrupt (Ctrl+C).
     """
     parser = argparse.ArgumentParser(description="Convert PNG to color SVG.")
@@ -75,11 +79,10 @@ def main() -> None:
                 _, ext = os.path.splitext(file)
                 original_image_path = os.path.join(output_dir, f"original{ext}")
                 shutil.move(file_path, original_image_path)
-                
+
                 print(f"Finished processing: {file}")
 
             sleep(SLEEP_TIME)
-
 
     except KeyboardInterrupt:
         print("Exiting program.")
