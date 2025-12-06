@@ -7,5 +7,5 @@ io/output/*
 io/rejected/*
 node_modules/
 .env
-*.pt
 scratch.txt
+src/tags_embeddings.pt

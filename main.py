@@ -3,10 +3,11 @@ from time import sleep
 import cv2
 import argparse
 import uuid
+import json
 from src.quantize import quantize
 from src.svg import build_svg_data, remove_background, optimize_svg
+from src.tagger import tagger
 import shutil
-from io import StringIO
 
 SLEEP_TIME = 1
 
@@ -42,8 +43,10 @@ def main() -> None:
 
     Continuously monitors the io/input directory for new image files. For each valid
     image, generates SVG files with 2-10 colors (with transparent backgrounds) and
-    stores them in a GUID-named directory under io/output. Invalid images are moved
-    to io/rejected. The original input file is preserved in the output directory.
+    stores them in a GUID-named directory under io/output. Also generates a tags.json
+    file containing the top 10 auto-generated tags with confidence scores using CLIP.
+    Invalid images are moved to io/rejected. The original input file is preserved in
+    the output directory.
 
     Exits on KeyboardInterrupt (Ctrl+C).
     """
@@ -75,6 +78,14 @@ def main() -> None:
                 output_dir = os.path.join("io", "output", output_guid)
                 os.makedirs(output_dir, exist_ok=True)
                 print(f"  Processing into output directory: {output_guid}")
+
+                # Generate tags for the image
+                print("  Generating tags...")
+                tags = tagger.generate_tags(file_path, top_k=10)
+                tags_file = os.path.join(output_dir, "tags.json")
+                with open(tags_file, "w") as f:
+                    json.dump(tags, f, indent=2)
+                print(f"  Saved {len(tags)} tags to tags.json")
 
                 for k in range(2, 11):
                     output_file = os.path.join(output_dir, f"{k}.svg")
